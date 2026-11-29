@@ -1,5 +1,18 @@
 [
   {
+    "tag": "v1.7.9",
+    "name": "v1.7.9",
+    "date": "2026-11-29T07:06:02Z",
+    "url": "https://github.com/bapatchirag/revision/releases/tag/v1.7.9",
+    "prerelease": false,
+    "entries": [
+      "Updated changelog for v1.7.8 (@bapatchirag)",
+      "site: bump the astro group in /site with 3 updates (@dependabot[bot])",
+      "deps: bump github.com/charmbracelet/x/ansi from 0.11.8 to 0.11.10 (@dependabot[bot])",
+      "site: bump astro from 7.4.12 to 7.4.13 in /site in the astro group (@dependabot[bot])"
+    ]
+  },
+  {
     "tag": "v1.7.8",
     "name": "v1.7.8",
     "date": "2026-11-16T04:01:42Z",
