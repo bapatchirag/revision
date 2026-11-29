@@ -277,13 +277,14 @@ type Model struct {
 	showingToast   bool
 	startupNotice  string
 
-	build        selfupdate.Build
-	updating     bool
-	updateRel    selfupdate.Release
-	updateMethod selfupdate.Method
-	updateChosen bool
-	// deferredUpdate holds a release the prompt could not be shown for yet. The
-	// check runs once per session, so a dropped one would never come back.
+	build               selfupdate.Build
+	checkingForUpdate   bool
+	ignoreStartupUpdate bool // a successful manual check supersedes the startup result
+	updating            bool
+	updateRel           selfupdate.Release
+	updateMethod        selfupdate.Method
+	updateChosen        bool
+	// deferredUpdate holds a release the prompt could not be shown for yet.
 	deferredUpdate *selfupdate.Release
 
 	width   int

@@ -84,7 +84,7 @@ const confirmModalID = "confirm"
 // helpMenuID identifies the keybindings help menu on emitted messages.
 const helpMenuID = "help"
 
-// updateMenuID identifies the startup update prompt on emitted messages.
+// updateMenuID identifies the release update prompt on emitted messages.
 const updateMenuID = "update"
 
 // settingsFormID identifies the settings editor on emitted messages.

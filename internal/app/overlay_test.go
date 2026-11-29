@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -154,6 +156,62 @@ func TestHelpMenuGolden(t *testing.T) {
 
 // availableRelease is the fixture release the update-prompt tests offer.
 var availableRelease = selfupdate.Release{Tag: "v1.5.0", Version: "1.5.0", URL: "https://example.test/r"}
+
+// releaseAPIReply supplies the GitHub response without a network request.
+type releaseAPIReply string
+
+func (reply releaseAPIReply) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(reply)))}, nil
+}
+
+func TestManualUpdateCheckBypassesStartupCache(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	m := loadItems(t, sizedModel(t), nil)
+	m.build = selfupdate.Build{Version: "1.4.0", Channel: "release"}
+	http.DefaultTransport = releaseAPIReply(`{"tag_name":"v1.4.1"}`)
+	startup := msgOf[updateAvailableMsg](t, checkUpdateCmd(m.build))
+
+	http.DefaultTransport = releaseAPIReply(`{"tag_name":"v1.5.0"}`)
+	_, cmd := m.Update(keyRunes("V"))
+	if cmd == nil {
+		t.Fatal("V did not start a check")
+	}
+	if _, again := m.Update(keyRunes("V")); again != nil {
+		t.Fatal("V started a second check while the first was running")
+	}
+	m.Update(cmd())
+	if !strings.Contains(stripANSI(m.View()), "Update available: v1.5.0") {
+		t.Fatal("manual check did not offer the fresh release")
+	}
+	m = stepKey(t, m, tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(startup)
+	if m.updating {
+		t.Error("a late startup reply reopened the dismissed update prompt")
+	}
+}
+
+func TestManualUpdateCheckReportsOutcome(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	m := loadItems(t, sizedModel(t), nil)
+	if _, cmd := m.Update(keyRunes("V")); cmd != nil || !strings.Contains(m.toast.Message(), "Only release builds") {
+		t.Fatal("development builds should explain why V cannot check for updates")
+	}
+	m.build = selfupdate.Build{Version: "1.5.0", Channel: "release"}
+	for _, tt := range []struct{ reply, want string }{
+		{`{"tag_name":"v1.5.0"}`, "revision 1.5.0 is up to date"},
+		{`{}`, "Update check failed: github: latest release has no tag"},
+	} {
+		http.DefaultTransport = releaseAPIReply(tt.reply)
+		m = stepKey(t, m, keyRunes("V"))
+		if !m.showingToast || m.toast.Message() != tt.want || m.updating {
+			t.Errorf("V: got notice %q, want %q and no install prompt", m.toast.Message(), tt.want)
+		}
+	}
+}
 
 func TestUpdatePromptOpensOnAvailable(t *testing.T) {
 	m := loadItems(t, sizedModel(t), nil)
@@ -321,41 +379,42 @@ func TestUpdatePromptIsHeldUntilTheWorkingCopyLoads(t *testing.T) {
 	}
 }
 
-func TestUpdatePromptStepsAsideForTheUnlockOverlay(t *testing.T) {
-	// Both run in the same startup batch with no ordering guarantee. With the
-	// prompt already up, the passphrase overlay would otherwise be drawn over it
-	// while the prompt kept the keyboard.
-	m := loadItems(t, sizedModel(t), nil)
-	next, _ := m.Update(updateAvailableMsg{rel: availableRelease})
-	m = next.(*Model)
-	if !m.updating {
-		t.Fatal("expected the update prompt to be open")
-	}
+func TestUpdatePromptTakesPriorityOverSSHUnlock(t *testing.T) {
+	update := updateAvailableMsg{rel: availableRelease}
+	for _, tt := range []struct {
+		name   string
+		first  tea.Msg
+		second tea.Msg
+		input  string
+	}{
+		{"update first", update, sshCheckedMsg{}, ""},
+		{"SSH first", sshCheckedMsg{}, update, "partial"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := sshModel(t)
+			m.Update(tt.first)
+			if tt.input != "" {
+				m = stepKey(t, m, keyRunes(tt.input))
+			} else if !m.updating {
+				t.Fatal("the update prompt should not wait for the SSH check")
+			}
+			m.Update(tt.second)
+			view := stripANSI(m.View())
+			if !strings.Contains(view, "Update available: "+availableRelease.Tag) || strings.Contains(view, "SSH key passphrase") {
+				t.Fatalf("only the update prompt should be visible:\n%s", view)
+			}
 
-	next, _ = m.Update(sshCheckedMsg{})
-	m = next.(*Model)
-	if m.updating {
-		t.Error("the update prompt must give the screen up to the passphrase overlay")
-	}
-	if !m.unlocking {
-		t.Fatal("expected the passphrase overlay to be open")
-	}
-	if m.deferredUpdate == nil {
-		t.Fatal("the release must be held rather than dropped")
-	}
-
-	// Unlocking frees the screen again, and the prompt returns rather than
-	// reappearing abruptly on top of a working copy it was never dismissed from.
-	next, _ = m.Update(sshAddedMsg{})
-	m = next.(*Model)
-	if m.unlocking {
-		t.Fatal("expected the passphrase overlay to close")
-	}
-	if !m.updating {
-		t.Fatal("the held update should be offered once the key is unlocked")
-	}
-	if m.updateRel != availableRelease {
-		t.Errorf("offered %+v, want %+v", m.updateRel, availableRelease)
+			m = stepKey(t, m, keyRunes("x"))
+			m = stepKey(t, m, tea.KeyMsg{Type: tea.KeyEsc})
+			view = stripANSI(m.View())
+			if !strings.Contains(view, "SSH key passphrase") || strings.Contains(view, "Update available") {
+				t.Fatalf("dismissing the update should reveal the passphrase prompt:\n%s", view)
+			}
+			m = stepKey(t, m, keyRunes("y"))
+			if m.passEditor.Value() != tt.input+"y" {
+				t.Error("passphrase input was lost or received a key meant for the update menu")
+			}
+		})
 	}
 }
 

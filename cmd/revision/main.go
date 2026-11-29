@@ -144,7 +144,7 @@ type chosenUpdate struct {
 }
 
 // runTUI runs the program to completion and reports the update the user picked
-// from the startup prompt on the way out, if any. The session is torn down
+// from the release update prompt, if any. The session is torn down
 // before it returns, so the caller applies that update to a quiet process.
 func runTUI(client *svn.Client, info *svn.Info, build selfupdate.Build, cfg config.Config, notice string) (*chosenUpdate, error) {
 	model := app.New(client, info, build, cfg)
