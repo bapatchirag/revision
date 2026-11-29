@@ -400,6 +400,12 @@ type updateAvailableMsg struct {
 	rel selfupdate.Release
 }
 
+type manualUpdateCheckedMsg struct {
+	rel   selfupdate.Release
+	newer bool
+	err   error
+}
+
 // startupNoticeMsg carries a one-time message to display as a toast once the UI
 // is up. It is used to surface configuration conflicts resolved at startup.
 type startupNoticeMsg struct{ text string }
@@ -495,6 +501,8 @@ func sshAddCmd(keyPath, passphrase string) tea.Cmd {
 	}
 }
 
+const updateCheckTimeout = 8 * time.Second
+
 // checkUpdateCmd asks GitHub, off the UI goroutine, whether a newer release
 // exists. It emits updateAvailableMsg only when one does; a development build,
 // an up-to-date binary, or any network/parse failure yields no message so the
@@ -502,13 +510,24 @@ func sshAddCmd(keyPath, passphrase string) tea.Cmd {
 // so starting revision repeatedly does not repeatedly call the API.
 func checkUpdateCmd(build selfupdate.Build) tea.Cmd {
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
 		defer cancel()
 		rel, newer, err := selfupdate.CheckCached(ctx, build, updateCheckPath())
 		if err != nil || !newer {
 			return nil
 		}
 		return updateAvailableMsg{rel: rel}
+	}
+}
+
+// Unlike the startup check, an explicit check bypasses the cache and reports
+// every outcome to the user.
+func manualUpdateCheckCmd(build selfupdate.Build) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
+		defer cancel()
+		rel, newer, err := selfupdate.Check(ctx, build)
+		return manualUpdateCheckedMsg{rel: rel, newer: newer, err: err}
 	}
 }
 

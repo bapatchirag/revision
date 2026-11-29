@@ -85,7 +85,7 @@ Download the binary for your platform from the [Releases](https://github.com/bap
 
 ### Updating
 
-Release builds check for a newer version on startup — at most once a day, remembered between launches — and offer to upgrade themselves; `revision --update` checks on demand from the command line. Either way the update is pinned to the release it announced, installed over the binary you are running, and verified afterwards. See [Updating revision](https://bapatchirag.github.io/revision/operations/updating-revision/).
+Release builds check for a newer version on startup — at most once a day, remembered between launches — and offer to upgrade themselves. Press `V` in the TUI or run `revision --update` from the command line to check on demand. The update is pinned to the release it announced, installed over the binary you are running, and verified afterwards. See [Updating revision](https://bapatchirag.github.io/revision/operations/updating-revision/).
 
 ## Quick start
 

@@ -2,6 +2,8 @@ package app
 
 import (
 	"errors"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -154,6 +156,62 @@ func TestHelpMenuGolden(t *testing.T) {
 
 // availableRelease is the fixture release the update-prompt tests offer.
 var availableRelease = selfupdate.Release{Tag: "v1.5.0", Version: "1.5.0", URL: "https://example.test/r"}
+
+// releaseAPIReply supplies the GitHub response without a network request.
+type releaseAPIReply string
+
+func (reply releaseAPIReply) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(reply)))}, nil
+}
+
+func TestManualUpdateCheckBypassesStartupCache(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	m := loadItems(t, sizedModel(t), nil)
+	m.build = selfupdate.Build{Version: "1.4.0", Channel: "release"}
+	http.DefaultTransport = releaseAPIReply(`{"tag_name":"v1.4.1"}`)
+	startup := msgOf[updateAvailableMsg](t, checkUpdateCmd(m.build))
+
+	http.DefaultTransport = releaseAPIReply(`{"tag_name":"v1.5.0"}`)
+	_, cmd := m.Update(keyRunes("V"))
+	if cmd == nil {
+		t.Fatal("V did not start a check")
+	}
+	if _, again := m.Update(keyRunes("V")); again != nil {
+		t.Fatal("V started a second check while the first was running")
+	}
+	m.Update(cmd())
+	if !strings.Contains(stripANSI(m.View()), "Update available: v1.5.0") {
+		t.Fatal("manual check did not offer the fresh release")
+	}
+	m = stepKey(t, m, tea.KeyMsg{Type: tea.KeyEsc})
+	m.Update(startup)
+	if m.updating {
+		t.Error("a late startup reply reopened the dismissed update prompt")
+	}
+}
+
+func TestManualUpdateCheckReportsOutcome(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	m := loadItems(t, sizedModel(t), nil)
+	if _, cmd := m.Update(keyRunes("V")); cmd != nil || !strings.Contains(m.toast.Message(), "Only release builds") {
+		t.Fatal("development builds should explain why V cannot check for updates")
+	}
+	m.build = selfupdate.Build{Version: "1.5.0", Channel: "release"}
+	for _, tt := range []struct{ reply, want string }{
+		{`{"tag_name":"v1.5.0"}`, "revision 1.5.0 is up to date"},
+		{`{}`, "Update check failed: github: latest release has no tag"},
+	} {
+		http.DefaultTransport = releaseAPIReply(tt.reply)
+		m = stepKey(t, m, keyRunes("V"))
+		if !m.showingToast || m.toast.Message() != tt.want || m.updating {
+			t.Errorf("V: got notice %q, want %q and no install prompt", m.toast.Message(), tt.want)
+		}
+	}
+}
 
 func TestUpdatePromptOpensOnAvailable(t *testing.T) {
 	m := loadItems(t, sizedModel(t), nil)

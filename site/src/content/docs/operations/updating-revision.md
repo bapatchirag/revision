@@ -10,7 +10,7 @@ untagged commit — is a development build, and never checks for or applies upda
 
 ## How often it checks
 
-At most once a day. The answer is remembered in
+The automatic startup check runs at most once a day. The answer is remembered in
 `~/.config/revision/update-check.json`, so launching `revision` repeatedly costs one
 call to the GitHub API rather than one per launch. A check that fails — offline, or
 rate-limited — is remembered too, and is not retried for six hours.
@@ -19,17 +19,19 @@ GitHub allows anonymous callers 60 requests an hour per address, which a shared 
 can exhaust without you running `revision` at all. Set `GITHUB_TOKEN` and the check is
 made with it, against your own much larger allowance.
 
-`revision --update` ignores all of this and always asks.
+Press <kbd>V</kbd> (Shift+V) in any panel, or run `revision --update` from the
+command line, to bypass the cached answer and check now. In the TUI, a notice
+tells you if you're up to date or the check failed.
 
 ## The startup prompt
 
-When a newer release is available, `revision` offers three choices:
+When a newer release is available, the startup check and <kbd>V</kbd> offer the same three choices:
 
 | Choice | What it does |
 |---|---|
 | **Update with cURL** | Runs the [install script](/guides/installation/) as it was published with that release, replacing the binary in place. |
 | **Update with Go** | Runs `go install github.com/bapatchirag/revision/cmd/revision@<tag>` for that release. |
-| **Don't update this time** | Dismisses the prompt for this session. |
+| **Don't update this time** | Dismisses the prompt. Press <kbd>V</kbd> to check again. |
 
 Pick one with the arrow keys and <kbd>enter</kbd>, or press <kbd>esc</kbd> to dismiss.
 If your working copy also needs an SSH key passphrase, the update prompt takes

@@ -28,6 +28,7 @@ func probeMsgs() []tea.Msg {
 		errMsg{err: err},
 		workingCopyChangedMsg{},
 		updateAvailableMsg{},
+		manualUpdateCheckedMsg{err: err},
 		startupNoticeMsg{},
 		sshCheckedMsg{err: err},
 		sshAddedMsg{err: err},

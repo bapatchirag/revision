@@ -76,7 +76,31 @@ func (m *Model) systemEvent(msg tea.Msg) (tea.Cmd, bool) {
 		return m.observeWorkingCopy(msg), true
 
 	case updateAvailableMsg:
-		m.offerUpdate(msg.rel)
+		// A late startup reply must not replace or re-offer a manual result.
+		if !m.ignoreStartupUpdate {
+			m.offerUpdate(msg.rel)
+		}
+		return nil, true
+
+	case manualUpdateCheckedMsg:
+		m.checkingForUpdate = false
+		if m.aborting {
+			return nil, true // keep the fatal SSH notice on screen
+		}
+		if msg.err != nil {
+			m.showToast("Update check failed: "+msg.err.Error(), component.LevelError)
+			return nil, true
+		}
+		m.ignoreStartupUpdate = true
+		m.deferredUpdate = nil
+		if msg.newer {
+			if m.toast.Message() == checkingForUpdateNotice {
+				m.dismissToast()
+			}
+			m.offerUpdate(msg.rel)
+		} else {
+			m.showToast("revision "+m.build.Version+" is up to date", component.LevelSuccess)
+		}
 		return nil, true
 
 	case startupNoticeMsg:

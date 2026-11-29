@@ -51,7 +51,22 @@ func (m *Model) overlayBlocksUpdate() bool {
 
 // Wait for an in-flight load, but not one that can't start until SSH is ready.
 func (m *Model) updateHeld() bool {
-	return m.overlayBlocksUpdate() || m.updatingWC || m.filtering || (m.loading && !m.needsSSHKey)
+	return m.checkingForUpdate || m.overlayBlocksUpdate() || m.updatingWC || m.filtering || (m.loading && !m.needsSSHKey)
+}
+
+const checkingForUpdateNotice = "Checking for revision updates…"
+
+func (m *Model) checkForUpdate() tea.Cmd {
+	if !m.build.IsRelease() {
+		m.showToast("Only release builds can check for updates", component.LevelInfo)
+		return nil
+	}
+	m.showToast(checkingForUpdateNotice, component.LevelInfo)
+	if m.checkingForUpdate {
+		return nil
+	}
+	m.checkingForUpdate = true
+	return manualUpdateCheckCmd(m.build)
 }
 
 // offerUpdate shows the prompt for a release, or holds it until the screen is
@@ -75,12 +90,13 @@ func (m *Model) retakeUpdate() {
 	m.openUpdate(rel)
 }
 
-// openUpdate shows the startup update prompt for the given release as a centered
+// openUpdate shows the update prompt for the given release as a centered
 // overlay, titling it with the new version.
 func (m *Model) openUpdate(rel selfupdate.Release) {
 	m.updateRel = rel
 	m.updating = true
 	m.updateMenu.SetTitle("Update available: " + rel.Tag)
+	m.updateMenu.SetIndex(0)
 	m.updateMenu.Focus()
 	m.sizeUpdateMenu()
 }
@@ -145,7 +161,7 @@ func helpMenuItems() []component.MenuItem {
 	return items
 }
 
-// updateMenuItems are the choices shown in the startup update prompt. Their
+// updateMenuItems are the choices shown in the update prompt. Their
 // order is load-bearing: chooseUpdate maps index 0/1/2 to curl / go / dismiss.
 func updateMenuItems() []component.MenuItem {
 	return []component.MenuItem{
@@ -207,7 +223,7 @@ func (m *Model) sizeMenu() {
 	m.menu.SetSize(clamp(m.width*4/5, 60, max(m.width-6, 60)), 0)
 }
 
-// sizeUpdateMenu sizes the startup update prompt like the help menu (width
+// sizeUpdateMenu sizes the update prompt like the help menu (width
 // only; the height follows the three choices).
 func (m *Model) sizeUpdateMenu() {
 	m.updateMenu.SetSize(clamp(m.width/2, 40, max(m.width-6, 40)), 0)

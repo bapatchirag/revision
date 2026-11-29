@@ -132,6 +132,8 @@ func (m *Model) handleKey(k tea.KeyMsg) (tea.Cmd, bool) {
 	switch {
 	case key.Matches(k, m.keys.Quit):
 		return tea.Quit, true
+	case key.Matches(k, m.keys.CheckUpdate):
+		return m.checkForUpdate(), true
 	case key.Matches(k, m.keys.Refresh):
 		m.loading = true
 		m.dismissToast()
