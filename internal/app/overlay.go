@@ -39,19 +39,19 @@ func (m *Model) closeHelp() {
 	m.menu.Blur()
 }
 
-// overlayActive reports whether any modal, editor, or menu is currently on
-// screen, so a background event (like the update check completing) knows not to
-// steal focus.
+// overlayActive reports whether any modal, editor, or menu is on screen.
 func (m *Model) overlayActive() bool {
-	return m.aborting || m.unlocking || m.editing || m.naming || m.savingDiff || m.retargeting || m.switchingRepo || m.splitting || m.merging || m.confirming || m.helping || m.updating || m.configuring || m.shelfNaming || m.shelfRenaming
+	return m.unlocking || m.overlayBlocksUpdate()
 }
 
-// updateHeld reports whether now is the wrong moment to interrupt with the
-// update prompt: something else owns the screen or the keyboard, or the working
-// copy has not finished arriving. Wider than overlayActive, because the filter
-// bar and the update progress modal both take keys without being overlays.
+// The passphrase prompt is the only overlay a release update can interrupt.
+func (m *Model) overlayBlocksUpdate() bool {
+	return m.aborting || m.editing || m.naming || m.savingDiff || m.retargeting || m.switchingRepo || m.splitting || m.merging || m.confirming || m.helping || m.updating || m.configuring || m.shelfNaming || m.shelfRenaming
+}
+
+// Wait for an in-flight load, but not one that can't start until SSH is ready.
 func (m *Model) updateHeld() bool {
-	return m.overlayActive() || m.updatingWC || m.filtering || m.loading
+	return m.overlayBlocksUpdate() || m.updatingWC || m.filtering || (m.loading && !m.needsSSHKey)
 }
 
 // offerUpdate shows the prompt for a release, or holds it until the screen is
@@ -63,17 +63,6 @@ func (m *Model) offerUpdate(rel selfupdate.Release) {
 	}
 	m.deferredUpdate = nil
 	m.openUpdate(rel)
-}
-
-// deferUpdate takes the prompt off the screen and holds its release for the next
-// quiet moment, for when something with a stronger claim to the screen arrives.
-func (m *Model) deferUpdate() {
-	if !m.updating {
-		return
-	}
-	rel := m.updateRel
-	m.closeUpdate()
-	m.deferredUpdate = &rel
 }
 
 // retakeUpdate offers a held release again once nothing is in its way.

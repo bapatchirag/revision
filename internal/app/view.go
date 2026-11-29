@@ -23,6 +23,8 @@ func (m *Model) View() string {
 	switch {
 	case m.updatingWC:
 		view = m.overlayCenter(view, m.progress.View())
+	case m.updating:
+		view = m.overlayCenter(view, m.updateMenu.View())
 	case m.unlocking:
 		view = m.overlayCenter(view, m.passEditor.View())
 	case m.editing:
@@ -48,8 +50,6 @@ func (m *Model) View() string {
 		view = m.overlayCenter(layout.Dim(view, m.theme.Muted), m.mergeView.View())
 	case m.confirming:
 		view = m.overlayCenter(view, m.modal.View())
-	case m.updating:
-		view = m.overlayCenter(view, m.updateMenu.View())
 	case m.helping:
 		view = m.overlayCenter(view, m.menu.View())
 	case m.editingRules:

@@ -32,6 +32,8 @@ When a newer release is available, `revision` offers three choices:
 | **Don't update this time** | Dismisses the prompt for this session. |
 
 Pick one with the arrow keys and <kbd>enter</kbd>, or press <kbd>esc</kbd> to dismiss.
+If your working copy also needs an SSH key passphrase, the update prompt takes
+priority. Dismissing it returns you to the passphrase prompt with any input intact.
 
 Either way the update is pinned to the release the prompt named, installed over the
 binary you are running, and checked afterwards: `revision` only reports success once the

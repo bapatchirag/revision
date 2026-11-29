@@ -321,41 +321,42 @@ func TestUpdatePromptIsHeldUntilTheWorkingCopyLoads(t *testing.T) {
 	}
 }
 
-func TestUpdatePromptStepsAsideForTheUnlockOverlay(t *testing.T) {
-	// Both run in the same startup batch with no ordering guarantee. With the
-	// prompt already up, the passphrase overlay would otherwise be drawn over it
-	// while the prompt kept the keyboard.
-	m := loadItems(t, sizedModel(t), nil)
-	next, _ := m.Update(updateAvailableMsg{rel: availableRelease})
-	m = next.(*Model)
-	if !m.updating {
-		t.Fatal("expected the update prompt to be open")
-	}
+func TestUpdatePromptTakesPriorityOverSSHUnlock(t *testing.T) {
+	update := updateAvailableMsg{rel: availableRelease}
+	for _, tt := range []struct {
+		name   string
+		first  tea.Msg
+		second tea.Msg
+		input  string
+	}{
+		{"update first", update, sshCheckedMsg{}, ""},
+		{"SSH first", sshCheckedMsg{}, update, "partial"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := sshModel(t)
+			m.Update(tt.first)
+			if tt.input != "" {
+				m = stepKey(t, m, keyRunes(tt.input))
+			} else if !m.updating {
+				t.Fatal("the update prompt should not wait for the SSH check")
+			}
+			m.Update(tt.second)
+			view := stripANSI(m.View())
+			if !strings.Contains(view, "Update available: "+availableRelease.Tag) || strings.Contains(view, "SSH key passphrase") {
+				t.Fatalf("only the update prompt should be visible:\n%s", view)
+			}
 
-	next, _ = m.Update(sshCheckedMsg{})
-	m = next.(*Model)
-	if m.updating {
-		t.Error("the update prompt must give the screen up to the passphrase overlay")
-	}
-	if !m.unlocking {
-		t.Fatal("expected the passphrase overlay to be open")
-	}
-	if m.deferredUpdate == nil {
-		t.Fatal("the release must be held rather than dropped")
-	}
-
-	// Unlocking frees the screen again, and the prompt returns rather than
-	// reappearing abruptly on top of a working copy it was never dismissed from.
-	next, _ = m.Update(sshAddedMsg{})
-	m = next.(*Model)
-	if m.unlocking {
-		t.Fatal("expected the passphrase overlay to close")
-	}
-	if !m.updating {
-		t.Fatal("the held update should be offered once the key is unlocked")
-	}
-	if m.updateRel != availableRelease {
-		t.Errorf("offered %+v, want %+v", m.updateRel, availableRelease)
+			m = stepKey(t, m, keyRunes("x"))
+			m = stepKey(t, m, tea.KeyMsg{Type: tea.KeyEsc})
+			view = stripANSI(m.View())
+			if !strings.Contains(view, "SSH key passphrase") || strings.Contains(view, "Update available") {
+				t.Fatalf("dismissing the update should reveal the passphrase prompt:\n%s", view)
+			}
+			m = stepKey(t, m, keyRunes("y"))
+			if m.passEditor.Value() != tt.input+"y" {
+				t.Error("passphrase input was lost or received a key meant for the update menu")
+			}
+		})
 	}
 }
 

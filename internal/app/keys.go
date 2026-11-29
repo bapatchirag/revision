@@ -18,6 +18,9 @@ func (m *Model) routeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 		// they can't disturb the panels until it completes.
 		return nil, true
 	}
+	if m.updating {
+		return m.updateMenu.Update(msg), true
+	}
 	if m.unlocking {
 		// While the entered passphrase is being added, the input is locked so
 		// stray keys can't queue another attempt or reach the panels beneath.
@@ -111,11 +114,6 @@ func (m *Model) routeKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	}
 	if m.confirming {
 		return m.modal.Update(msg), true
-	}
-	if m.updating {
-		// The update prompt captures every key: ↑/↓ move, enter chooses a
-		// method, esc dismisses ("don't update this time").
-		return m.updateMenu.Update(msg), true
 	}
 	if m.helping {
 		// Read-only reference: ? and esc close it, every other key is
