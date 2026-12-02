@@ -40,11 +40,17 @@ func (m *Model) panelRects() [panelCount]rect {
 	// The Shelf panel's collapsed height comes off the top, so that focusing it
 	// later moves only its boundary with the Log panel and leaves the Files panel
 	// exactly where it was.
-	shelfBase := clamp(shelfCollapsedHeight, 0, max(rest-2*minPanelHeight, 0))
+	shelfBase := 0
+	if rest >= shelfCollapsedHeight+2*minPanelHeight {
+		shelfBase = shelfCollapsedHeight
+	}
 	split := rest - shelfBase
 	filesHeight := split / 2
 	logRoom := split - filesHeight
-	grow := m.shelfGrowth(logRoom)
+	grow := 0
+	if shelfBase > 0 {
+		grow = m.shelfGrowth(logRoom)
+	}
 
 	r[panelStatus] = rect{0, 0, leftWidth, statusHeight}
 	r[panelFiles] = rect{0, statusHeight, leftWidth, filesHeight}

@@ -7,8 +7,14 @@ import (
 )
 
 // View renders the full lazygit layout, floating a transient toast and, while
-// active, the commit editor or a confirmation modal over it.
+// active, the commit editor or a confirmation modal over it. The frame is passed
+// through TerminalSafe on its way out, so no text the layout carries can act on
+// the terminal, whichever panel it reached the screen through.
 func (m *Model) View() string {
+	return layout.TerminalSafe(m.frame())
+}
+
+func (m *Model) frame() string {
 	if m.width == 0 || m.height == 0 {
 		return "loading…"
 	}

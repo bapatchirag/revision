@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/bapatchirag/revision/internal/tui/component"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
 
@@ -184,7 +185,7 @@ func splitDiffPages(th theme.Theme, diff string) []component.SplitPage {
 			flush()
 			before, after, ok := parseHunkHeader(ln)
 			oldNo, newNo, inHunk = before.start, after.start, ok
-			page.Rows = append(page.Rows, component.SplitRow{Left: head.Render(ln), Span: true, Line: after.start})
+			page.Rows = append(page.Rows, component.SplitRow{Left: head.Render(layout.DisplayLine(ln)), Span: true, Line: after.start})
 		case strings.HasPrefix(ln, "Index:"):
 			turn(strings.TrimSpace(ln[len("Index:"):]))
 		case !inHunk:
@@ -194,14 +195,14 @@ func splitDiffPages(th theme.Theme, diff string) []component.SplitPage {
 			if ln == "" || strings.HasPrefix(ln, "===") || strings.HasPrefix(ln, "---") || strings.HasPrefix(ln, "+++") {
 				continue
 			}
-			page.Rows = append(page.Rows, component.SplitRow{Left: meta.Render(ln), Span: true})
+			page.Rows = append(page.Rows, component.SplitRow{Left: meta.Render(layout.DisplayLine(ln)), Span: true})
 		case strings.HasPrefix(ln, "-"):
 			removed = append(removed, ln[1:])
 		case strings.HasPrefix(ln, "+"):
 			added = append(added, ln[1:])
 		case strings.HasPrefix(ln, `\`):
 			// "\ No newline at end of file" annotates the line above, on both sides.
-			page.Rows = append(page.Rows, component.SplitRow{Left: meta.Render(ln), Span: true, Line: newNo})
+			page.Rows = append(page.Rows, component.SplitRow{Left: meta.Render(layout.DisplayLine(ln)), Span: true, Line: newNo})
 		default:
 			flush()
 			body := strings.TrimPrefix(ln, " ")
@@ -227,7 +228,7 @@ func diffCell(num, body lipgloss.Style, width, no int, marker, line string) stri
 	if no > 0 {
 		n = strconv.Itoa(no)
 	}
-	return num.Render(fmt.Sprintf("%*s", width, n)) + " " + body.Render(marker+line)
+	return num.Render(fmt.Sprintf("%*s", width, n)) + " " + body.Render(marker+layout.DisplayLine(line))
 }
 
 // diffNumWidth is the width the line-number margin needs: enough digits for the

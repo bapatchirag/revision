@@ -2,11 +2,13 @@ package app
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/exp/golden"
 
 	"github.com/bapatchirag/revision/internal/shelf"
@@ -160,6 +162,43 @@ func TestShelfPanelLeavesTheLogPanelRoomOnAShortTerminal(t *testing.T) {
 		if want := max(height-barHeight, 3); total != want {
 			t.Errorf("height %d: left column = %d rows, want %d", height, total, want)
 		}
+	}
+}
+
+func TestShortTerminalLayoutFitsAndHidesShelf(t *testing.T) {
+	for _, height := range []int{15, 16, 17, 18} {
+		t.Run(strconv.Itoa(height), func(t *testing.T) {
+			m := sizedModel(t)
+			next, _ := m.Update(tea.WindowSizeMsg{Width: 160, Height: height})
+			m = next.(*Model)
+
+			if got := lipgloss.Height(m.View()); got != height {
+				t.Errorf("rendered view height = %d, want terminal height %d", got, height)
+			}
+			shelfHeight := m.panelRects()[panelShelf].h
+			if shelfHeight != 0 && shelfHeight < shelfCollapsedHeight {
+				t.Errorf("shelf height = %d, want hidden or at least %d", shelfHeight, shelfCollapsedHeight)
+			}
+
+			m, _ = pressRune(t, m, '4')
+			if m.focus.Index() == panelShelf && m.panelRects()[panelShelf].h == 0 {
+				t.Error("focused the hidden Shelf panel")
+			}
+			if got := lipgloss.Height(m.View()); got != height {
+				t.Errorf("rendered view height after selecting Shelf = %d, want terminal height %d", got, height)
+			}
+
+			m = sizedModel(t)
+			m, _ = pressRune(t, m, '4')
+			next, _ = m.Update(tea.WindowSizeMsg{Width: 160, Height: height})
+			m = next.(*Model)
+			if m.focus.Index() == panelShelf && m.panelRects()[panelShelf].h == 0 {
+				t.Error("resizing hid the focused Shelf panel without moving focus")
+			}
+			if got := lipgloss.Height(m.View()); got != height {
+				t.Errorf("rendered view height after resizing focused Shelf = %d, want terminal height %d", got, height)
+			}
+		})
 	}
 }
 

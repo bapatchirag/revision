@@ -69,7 +69,7 @@ func (c *Client) StatusPaths(ctx context.Context, paths []string) ([]StatusItem,
 
 func parseStatus(data []byte) ([]StatusItem, error) {
 	var doc statusXML
-	if err := xml.Unmarshal(data, &doc); err != nil {
+	if err := unmarshalXML(data, &doc); err != nil {
 		return nil, fmt.Errorf("parse svn status xml: %w", err)
 	}
 

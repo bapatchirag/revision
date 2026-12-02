@@ -140,7 +140,7 @@ func headRevisionArgs() []string {
 
 func parseLog(data []byte) ([]LogEntry, error) {
 	var doc logXML
-	if err := xml.Unmarshal(data, &doc); err != nil {
+	if err := unmarshalXML(data, &doc); err != nil {
 		return nil, fmt.Errorf("parse svn log xml: %w", err)
 	}
 	entries := make([]LogEntry, 0, len(doc.Entries))

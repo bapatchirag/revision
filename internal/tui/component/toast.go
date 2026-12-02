@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/bapatchirag/revision/internal/tui"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
 
@@ -112,11 +113,14 @@ func (t *Toast) View() string {
 // ellipsis. Without this a long svn error draws a box wider than the terminal,
 // which then wraps it and breaks the border.
 func (t *Toast) fit() []string {
+	// Messages are often svn's stderr, so control characters are made visible
+	// before the box is measured around them.
+	message := layout.DisplayText(t.message)
 	if t.width <= 0 {
-		return strings.Split(t.message, "\n")
+		return strings.Split(message, "\n")
 	}
 	inner := max(t.width-toastFrameH, 1)
-	lines := strings.Split(ansi.Wrap(t.message, inner, toastBreakpoints), "\n")
+	lines := strings.Split(ansi.Wrap(message, inner, toastBreakpoints), "\n")
 	rows := t.height - toastFrameV
 	if t.height <= 0 || len(lines) <= rows {
 		return lines

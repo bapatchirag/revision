@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/bapatchirag/revision/internal/svn"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
 
@@ -258,7 +259,7 @@ func renderFileNode(th theme.Theme, pending func(fileNode) int, picked func(file
 // second description of renderFileNode's layout and would otherwise drift from
 // it; TestFileNodeWidthMatchesRenderedWidth is what holds the two together.
 func fileNodeWidth(n fileNode, pending int) int {
-	w := 2*n.Depth + ansi.StringWidth(n.Name)
+	w := 2*n.Depth + ansi.StringWidth(layout.DisplayText(n.Name)) // as the list draws it
 	switch {
 	case n.Item == nil:
 		w += 3 // pick cell, chevron, space
