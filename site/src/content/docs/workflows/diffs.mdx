@@ -37,6 +37,11 @@ Scroll with <KeyCap key="J" /> / <KeyCap key="K" /> from any panel, or focus Mai
 scroll a column at a time, and <KeyCap key="^" /> / <KeyCap key="$" /> jump to the start
 and end of the line.
 
+Control characters are shown as symbols (for example, `␌` for a form feed) so they
+cannot move the terminal cursor. This applies to everything revision shows — file names,
+log messages, shelf names and svn's errors as well as diffs — and affects only the
+display, not the saved patch or the file on disk.
+
 ## Directory diffs
 
 Highlight a *directory* row and Main shows the combined diff of every change beneath it.

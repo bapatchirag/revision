@@ -53,7 +53,7 @@ var (
 // NewTable builds a table identified by id (used on emitted messages), with the
 // given columns, rendering items into cells with render.
 func NewTable[T any](id string, columns []Column, render func(T) []string, th theme.Theme, keys keymap.KeyMap) *Table[T] {
-	t := &Table[T]{id: id, columns: columns, render: render, theme: th, keys: keys}
+	t := &Table[T]{id: id, columns: columns, render: displayCells(render), theme: th, keys: keys}
 	t.refreshWidths()
 	return t
 }

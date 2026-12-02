@@ -43,7 +43,7 @@ var (
 // NewList builds a list identified by id (used on emitted messages), rendering
 // items with render.
 func NewList[T any](id string, render func(T) string, th theme.Theme, keys keymap.KeyMap) *List[T] {
-	return &List[T]{id: id, render: render, theme: th, keys: keys}
+	return &List[T]{id: id, render: displayRender(render), theme: th, keys: keys}
 }
 
 // Init implements tui.Component.
@@ -137,7 +137,7 @@ func (l *List[T]) ClickRow(row int) tea.Cmd {
 // The app uses this to rebuild theme-capturing render closures when the palette
 // changes at runtime, so row glyph colors follow a live theme switch.
 func (l *List[T]) SetRender(render func(T) string) {
-	l.render = render
+	l.render = displayRender(render)
 	l.contentWidth = l.measureContentWidth()
 }
 
@@ -147,7 +147,9 @@ func (l *List[T]) SetRender(render func(T) string) {
 //
 // widthOf must agree with the render func to the column, styling included: too
 // small a width stops the horizontal scroll short of the longest row, too large
-// scrolls past it. It sizes the row alone — the cursor prefix is the list's own.
+// scrolls past it. Rows are drawn through layout.DisplayText, so it must count a
+// control character as the one cell its visible stand-in takes. It sizes the row
+// alone — the cursor prefix is the list's own.
 // Left unset, each row is rendered to be measured.
 func (l *List[T]) SetWidthFunc(widthOf func(T) int) {
 	l.widthOf = widthOf

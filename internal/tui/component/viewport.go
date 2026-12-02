@@ -10,6 +10,7 @@ import (
 
 	"github.com/bapatchirag/revision/internal/tui"
 	"github.com/bapatchirag/revision/internal/tui/keymap"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
 
@@ -125,8 +126,11 @@ func (v *Viewport) ClickRow(row int) tea.Cmd {
 }
 
 // setLines splits content into the rendered lines and re-measures the horizontal
-// extent, leaving the scroll offsets to the caller.
+// extent, leaving the scroll offsets to the caller. Control characters in the
+// content are made visible first (layout.DisplayText), so they are measured,
+// searched and drawn as what they are rather than acting on the terminal.
 func (v *Viewport) setLines(content string) {
+	content = layout.DisplayText(content)
 	if content == "" {
 		v.lines = nil
 	} else {

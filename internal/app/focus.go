@@ -57,6 +57,9 @@ func (m *Model) handleSelection(sel uimsg.SelectedMsg) tea.Cmd {
 // afterFocusChange updates which panel drives Main, refreshes the chrome, and
 // loads a diff when Main now follows the Files panel.
 func (m *Model) afterFocusChange() tea.Cmd {
+	if m.focus.Index() == panelShelf && m.panelRects()[panelShelf].h == 0 {
+		m.focus.Focus(panelFiles)
+	}
 	switch m.focus.Index() {
 	case panelStatus:
 		m.source = sourceStatus

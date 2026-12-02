@@ -1,15 +1,18 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/exp/golden"
 
 	"github.com/bapatchirag/revision/internal/selfupdate"
+	"github.com/bapatchirag/revision/internal/shelf"
 	"github.com/bapatchirag/revision/internal/svn"
 	uimsg "github.com/bapatchirag/revision/internal/tui/msg"
 )
@@ -96,6 +99,73 @@ func TestDiffWithTabsDoesNotOverflowWidth(t *testing.T) {
 	for i, line := range strings.Split(m.View(), "\n") {
 		if w := ansi.StringWidth(line); w != 80 {
 			t.Errorf("line %d width = %d, want 80: %q", i, w, stripANSI(line))
+		}
+	}
+}
+
+func TestDiffControlCharactersStayInsideTheirRow(t *testing.T) {
+	m := loadItems(t, sizedModel(t), []svn.StatusItem{{Path: "a.c", State: svn.StateModified}})
+	diff := "Index: a.c\n@@ -1,2 +1,2 @@\n \fsection\n-old\n+new\b!"
+	next, _ := m.Update(diffLoadedMsg{path: "a.c", diff: diff})
+	m = next.(*Model)
+	check := func(name, view string) {
+		t.Helper()
+		if strings.ContainsAny(view, "\f\b") {
+			t.Errorf("%s emitted a cursor-moving byte from the patch", name)
+		}
+		for _, want := range []string{"\u240csection", "new\u2408!"} {
+			if !strings.Contains(view, want) {
+				t.Errorf("%s did not show %q", name, want)
+			}
+		}
+	}
+	check("unified diff", m.View())
+	m = splitKey(t, m)
+	check("side-by-side diff", m.splitDiff.View())
+	if m.diffText != diff {
+		t.Error("rendering changed the raw patch")
+	}
+}
+
+// TestPanelControlCharactersAreShownNotSent puts terminal controls into the text
+// of every other panel — a file name, a log entry, a shelf name and an svn error —
+// and asserts each reaches the screen as a visible stand-in with every row still
+// exactly the terminal's width, and that nothing but styling escapes the frame.
+func TestPanelControlCharactersAreShownNotSent(t *testing.T) {
+	files := []svn.StatusItem{{Path: "ok.c", State: svn.StateModified}}
+	cases := map[string]func() *Model{
+		"Files": func() *Model {
+			return loadItems(t, sizedModel(t), []svn.StatusItem{{Path: "dir/fe\fed\x1b[2J.c", State: svn.StateUnversioned}})
+		},
+		"Log": func() *Model {
+			m := loadItems(t, sizedModel(t), files)
+			next, _ := m.Update(logLoadedMsg{page: 1, entries: []svn.LogEntry{
+				{Revision: "50", Author: "ev\fil", Date: time.Now(), Message: "fix\fthing\x1b[2J\rdone"},
+			}})
+			return next.(*Model)
+		},
+		"Shelf": func() *Model {
+			m := loadItems(t, sizedModel(t), files)
+			next, _ := m.Update(shelvesLoadedMsg{entries: []shelf.Entry{{ID: "1", Name: "sh\fel\x1b[2J", Created: time.Now()}}})
+			return next.(*Model)
+		},
+		"Error": func() *Model {
+			next, _ := sizedModel(t).Update(errMsg{err: errors.New("svn: E1\fbad\x1b[2Jpath")})
+			return next.(*Model)
+		},
+	}
+	for name, build := range cases {
+		view := build().View()
+		if !strings.Contains(view, "\u240c") || !strings.Contains(view, "\u241b[2J") {
+			t.Errorf("%s: the controls are not shown:\n%s", name, stripANSI(view))
+		}
+		if plain := stripANSI(view); strings.ContainsFunc(plain, func(r rune) bool { return r < ' ' && r != '\n' }) {
+			t.Errorf("%s: a control character reached the terminal: %q", name, plain)
+		}
+		for i, line := range strings.Split(view, "\n") {
+			if w := ansi.StringWidth(line); w != 80 {
+				t.Errorf("%s: line %d width = %d, want 80: %q", name, i, w, stripANSI(line))
+			}
 		}
 	}
 }

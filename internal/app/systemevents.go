@@ -19,6 +19,9 @@ func (m *Model) systemEvent(msg tea.Msg) (tea.Cmd, bool) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.layout()
+		if m.focus.Index() == panelShelf && m.panelRects()[panelShelf].h == 0 {
+			return m.afterFocusChange(), true
+		}
 		if m.editing {
 			m.sizeEditor()
 		}
