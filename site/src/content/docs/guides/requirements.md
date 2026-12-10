@@ -16,6 +16,11 @@ If that fails, install Subversion first — `brew install subversion` on macOS,
 `apt install subversion` or the equivalent on Linux. `revision` exits immediately with a
 message rather than starting a UI it cannot use.
 
+For non-ASCII filenames, install a UTF-8 locale such as `C.UTF-8` or `en_US.UTF-8`.
+`revision` looks for one with `locale -a`. If none is listed or the `locale` utility
+is missing, it keeps your shell's filename encoding. SVN messages are kept in English
+so `revision` can distinguish reverted paths from skipped ones.
+
 ## A working copy
 
 `revision` operates on an existing SVN working copy. Run it from inside one, or point it

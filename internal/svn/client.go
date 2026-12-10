@@ -81,14 +81,16 @@ func (c *Client) binary() string {
 // returns stdout. On failure it returns an error that includes svn's stderr, or
 // the deadline it overran when ctx timed out (see failureText).
 // --non-interactive is always appended so svn never blocks on a credential prompt.
-// The command runs under LC_ALL=C, since revision reads svn's own words back —
-// "Reverted", "Skipped" — and svn translates them under any other locale.
 // When a Recorder is set it receives one CommandRecord per invocation.
 func (c *Client) run(ctx context.Context, args ...string) ([]byte, error) {
 	full := append(append([]string{}, args...), "--non-interactive")
 	cmd := exec.CommandContext(ctx, c.binary(), full...)
 	cmd.Dir = c.Dir
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	ctype, err := svnPathLocale()
+	if err != nil {
+		return nil, err
+	}
+	cmd.Env = svnEnvironment(cmd.Environ(), ctype)
 	boundCancellation(cmd)
 
 	var stdout, stderr bytes.Buffer
