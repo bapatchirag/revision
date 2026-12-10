@@ -97,6 +97,39 @@ func TestIntegrationStatusAndInfo(t *testing.T) {
 	}
 }
 
+func TestIntegrationUnicodeStatusAndRevert(t *testing.T) {
+	wc := setupWC(t)
+	c := New(wc)
+	ctx := context.Background()
+	t.Setenv("LC_ALL", "C")
+	t.Setenv("LC_CTYPE", "C")
+	t.Setenv("LANG", "C")
+	t.Setenv("LANGUAGE", "zh_CN")
+
+	const name = "示例文件.txt"
+	writeFile(t, filepath.Join(wc, name), "hello\n")
+	if got := statusByPath(t, c, ctx)[name].State; got != StateUnversioned {
+		t.Fatalf("full status for %q = %s, want unversioned", name, got)
+	}
+	items, err := c.StatusPaths(ctx, []string{name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].Path != name || items[0].State != StateUnversioned {
+		t.Fatalf("targeted status = %+v, want the unversioned %q", items, name)
+	}
+
+	if err := c.Add(ctx, name); err != nil {
+		t.Fatal(err)
+	}
+	const untracked = "未跟踪.txt"
+	writeFile(t, filepath.Join(wc, untracked), "scratch\n")
+	res := c.RevertPaths(ctx, []string{name, untracked})
+	if res.Err() != nil || !equalPaths(res.Reverted, []string{name}) || !equalPaths(res.Skipped, []string{untracked}) {
+		t.Fatalf("RevertPaths = %+v, want %q reverted and %q skipped", res, name, untracked)
+	}
+}
+
 func TestIntegrationLogAndDiff(t *testing.T) {
 	wc := setupWC(t)
 	ctx := context.Background()

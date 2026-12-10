@@ -8,6 +8,20 @@ import (
 	"time"
 )
 
+func TestChoosePathLocale(t *testing.T) {
+	tests := []struct{ installed, inherited, want string }{
+		{"C\nC.utf8\nzh_CN.UTF-8\n", "zh_CN.UTF-8", "zh_CN.UTF-8"},
+		{"C\nde_DE.UTF-8\nC.utf8\n", "missing.UTF-8", "C.utf8"},
+		{"C\nPOSIX\nen_US.ISO8859-1\nfr_FR.UTF-8\n", "C", "fr_FR.UTF-8"},
+		{"C\nPOSIX\n", "C", "C"},
+	}
+	for _, tt := range tests {
+		if got := choosePathLocale(tt.installed, tt.inherited); got != tt.want {
+			t.Errorf("choosePathLocale(%q, %q) = %q, want %q", tt.installed, tt.inherited, got, tt.want)
+		}
+	}
+}
+
 func TestRunRecordsSuccessfulCommand(t *testing.T) {
 	if _, err := exec.LookPath("echo"); err != nil {
 		t.Skip("echo not found on PATH")
