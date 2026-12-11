@@ -317,6 +317,15 @@
   },
   {
     "section": "General",
+    "action": "Check for updates",
+    "keys": [
+      "V"
+    ],
+    "context": "Global",
+    "description": "Check for a newer revision release without using the startup cache. If one is available, choose whether to install it."
+  },
+  {
+    "section": "General",
     "action": "Toggle help",
     "keys": [
       "?"

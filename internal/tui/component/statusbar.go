@@ -8,6 +8,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/bapatchirag/revision/internal/tui"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
 
@@ -45,10 +46,15 @@ func (s *StatusBar) Update(tea.Msg) tea.Cmd { return nil }
 
 // SetHints sets the left-aligned key hints, shown in the given order. An empty
 // slice leaves the left side blank.
-func (s *StatusBar) SetHints(hints []string) { s.hints = hints }
+func (s *StatusBar) SetHints(hints []string) {
+	s.hints = make([]string, len(hints))
+	for i, h := range hints {
+		s.hints[i] = layout.DisplayText(h)
+	}
+}
 
 // SetRight sets the right-aligned text (typically a load state).
-func (s *StatusBar) SetRight(text string) { s.right = text }
+func (s *StatusBar) SetRight(text string) { s.right = layout.DisplayText(text) }
 
 // SetSize implements tui.Sizeable; only the width is used.
 func (s *StatusBar) SetSize(width, _ int) { s.width = width }

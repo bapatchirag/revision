@@ -9,6 +9,7 @@ import (
 
 	"github.com/bapatchirag/revision/internal/tui"
 	"github.com/bapatchirag/revision/internal/tui/keymap"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/msg"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
@@ -35,13 +36,16 @@ var (
 
 // NewModal builds a confirmation modal.
 func NewModal(id, title, message string, th theme.Theme, keys keymap.KeyMap) *Modal {
-	return &Modal{id: id, title: title, message: message, hint: "enter confirm · esc cancel", theme: th, keys: keys}
+	mo := &Modal{id: id, hint: "enter confirm · esc cancel", theme: th, keys: keys}
+	mo.SetPrompt(title, message)
+	return mo
 }
 
 // SetPrompt replaces the modal's title and message so a single modal can be
-// reused for different confirmations (e.g. revert vs. delete).
+// reused for different confirmations (e.g. revert vs. delete). Both often name
+// files, so control characters in them are made visible before sizing.
 func (mo *Modal) SetPrompt(title, message string) {
-	mo.title, mo.message = title, message
+	mo.title, mo.message = layout.DisplayText(title), layout.DisplayText(message)
 }
 
 // SetHint overrides the footer hint. Passing "" renders a non-interactive modal

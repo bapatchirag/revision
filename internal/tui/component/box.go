@@ -11,6 +11,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
 
@@ -28,6 +29,32 @@ const (
 // tabSpaces is the fixed-width expansion for a tab (see fitLine).
 const tabSpaces = "    "
 
+// displayRender wraps a row renderer so every row it draws passes through
+// layout.DisplayText before it is measured or fit: rows carry file names, log
+// messages and other text from the repository, and a control character in one
+// would otherwise reach the terminal and act on it.
+func displayRender[T any](render func(T) string) func(T) string {
+	if render == nil {
+		return nil
+	}
+	return func(it T) string { return layout.DisplayText(render(it)) }
+}
+
+// displayCells is displayRender for a renderer that returns one string per cell.
+func displayCells[T any](render func(T) []string) func(T) []string {
+	if render == nil {
+		return nil
+	}
+	return func(it T) []string {
+		cells := render(it)
+		out := make([]string, len(cells))
+		for i, c := range cells {
+			out[i] = layout.DisplayText(c)
+		}
+		return out
+	}
+}
+
 // bottomLabelMargin is the number of dashes between an inlaid bottom-border
 // label (a position/count indicator) and the right corner, holding it just off
 // the edge rather than flush against it.
@@ -37,6 +64,9 @@ const bottomLabelMargin = 4
 // to spaces first: terminals advance a tab to a variable-width tab stop, which
 // would otherwise push fixed-width content past its cell and wrap the line,
 // corrupting the layout.
+//
+// Text reaching fitLine has already been through layout.DisplayText where it
+// entered its component (see displayRender), so it is measured as drawn.
 func fitLine(s string, width int) string {
 	if width <= 0 {
 		return ""
@@ -98,7 +128,7 @@ func box(content, title, footer string, innerW, innerH int, th theme.Theme, focu
 		innerH = 0
 	}
 	bs := borderStyle(th, focused)
-	return boxBody(content, topBorder(title, innerW, th, bs, focused), footer, innerW, innerH, th, bs)
+	return boxBody(content, topBorder(layout.DisplayText(title), innerW, th, bs, focused), footer, innerW, innerH, th, bs)
 }
 
 // boxTabbed is box for a panel that hosts tabbed views: it inlays the panel
@@ -113,14 +143,17 @@ func boxTabbed(content string, number int, tabs []string, active, depth int, cru
 		innerH = 0
 	}
 	bs := borderStyle(th, focused)
-	return boxBody(content, tabTopBorder(number, tabs, active, depth, crumb, innerW, th, bs, focused), footer, innerW, innerH, th, bs)
+	return boxBody(content, tabTopBorder(number, tabs, active, depth, layout.DisplayText(crumb), innerW, th, bs, focused), footer, innerW, innerH, th, bs)
 }
 
 // boxBody renders content beneath the given top border line, padding the body to
 // exactly innerW×innerH cells and closing it with the bottom border, into which
-// footer (a position/count indicator) is inlaid when non-empty.
+// footer (a position/count indicator) is inlaid when non-empty. Content and
+// footer pass through layout.DisplayText, so every boxed widget draws a control
+// character as a visible cell, not as an instruction to the terminal.
 func boxBody(content, top, footer string, innerW, innerH int, th theme.Theme, bs lipgloss.Style) string {
-	raw := strings.Split(content, "\n")
+	raw := strings.Split(layout.DisplayText(content), "\n")
+	footer = layout.DisplayText(footer)
 	side := bs.Render(borderVertical)
 
 	lines := make([]string, 0, innerH+2)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/bapatchirag/revision/internal/tui"
 	"github.com/bapatchirag/revision/internal/tui/keymap"
+	"github.com/bapatchirag/revision/internal/tui/layout"
 	"github.com/bapatchirag/revision/internal/tui/msg"
 	"github.com/bapatchirag/revision/internal/tui/theme"
 )
@@ -90,7 +91,7 @@ func (s *SplitView) SetHint(hint string) { s.hint = hint }
 
 // SetPages replaces the content and opens the first page at its top-left.
 func (s *SplitView) SetPages(pages []SplitPage) {
-	s.pages = pages
+	s.pages = displayPages(pages)
 	s.page = 0
 	s.rewind()
 }
@@ -99,10 +100,26 @@ func (s *SplitView) SetPages(pages []SplitPage) {
 // stays open, scrolled where it was. It is for content that is re-rendered in
 // place — rows restyled as the caller's state changes — rather than replaced.
 func (s *SplitView) RefreshPages(pages []SplitPage) {
-	s.pages = pages
+	s.pages = displayPages(pages)
 	s.page = min(max(s.page, 0), max(len(pages)-1, 0))
 	s.contentWidth = s.measureWidth()
 	s.clamp()
+}
+
+// displayPages copies pages with every row's text through layout.DisplayText, so
+// a control character in either side is measured and drawn as a visible cell.
+func displayPages(pages []SplitPage) []SplitPage {
+	out := make([]SplitPage, len(pages))
+	for i, p := range pages {
+		rows := make([]SplitRow, len(p.Rows))
+		for j, r := range p.Rows {
+			r.Left, r.Right = layout.DisplayText(r.Left), layout.DisplayText(r.Right)
+			rows[j] = r
+		}
+		p.Rows = rows
+		out[i] = p
+	}
+	return out
 }
 
 // Pages is how many pages the content is divided into.
@@ -227,7 +244,7 @@ func (s *SplitView) View() string {
 
 	lines := make([]string, 0, splitChromeRows+bodyH)
 	lines = append(lines,
-		label.Render(fitLine(s.left, leftW))+divider+label.Render(fitLine(s.right, rightW)),
+		label.Render(fitLine(layout.DisplayLine(s.left), leftW))+divider+label.Render(fitLine(layout.DisplayLine(s.right), rightW)),
 		border.Render(strings.Repeat(borderHorizontal, leftW)+borderCross+strings.Repeat(borderHorizontal, rightW)),
 	)
 	for i := 0; i < bodyH; i++ {
@@ -243,7 +260,7 @@ func (s *SplitView) View() string {
 			lines = append(lines, windowLine(r.Left, s.xOffset, leftW)+divider+windowLine(r.Right, s.xOffset, rightW))
 		}
 	}
-	return box(strings.Join(lines, "\n"), s.title, s.footer(bodyH), innerW, innerH, s.theme, s.focused)
+	return box(strings.Join(lines, "\n"), layout.DisplayLine(s.title), s.footer(bodyH), innerW, innerH, s.theme, s.focused)
 }
 
 // footer is the bottom-border label: which page is open, which slice of it is on
@@ -271,7 +288,7 @@ func (s *SplitView) pageLabel() string {
 	if s.page < 0 || s.page >= len(s.pages) {
 		return ""
 	}
-	name := s.pages[s.page].Title
+	name := layout.DisplayLine(s.pages[s.page].Title)
 	if len(s.pages) < 2 {
 		return name
 	}

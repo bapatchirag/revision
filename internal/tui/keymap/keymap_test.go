@@ -42,6 +42,7 @@ func TestDefaultBindingsAreComplete(t *testing.T) {
 		"OpenEditor":        km.OpenEditor.Keys(),
 		"Filter":            km.Filter.Keys(),
 		"Refresh":           km.Refresh.Keys(),
+		"CheckUpdate":       km.CheckUpdate.Keys(),
 		"Settings":          km.Settings.Keys(),
 		"ChangeDir":         km.ChangeDir.Keys(),
 		"Help":              km.Help.Keys(),

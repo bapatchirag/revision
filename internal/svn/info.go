@@ -36,7 +36,7 @@ func (c *Client) Info(ctx context.Context) (*Info, error) {
 
 func parseInfo(data []byte) (*Info, error) {
 	var doc infoXML
-	if err := xml.Unmarshal(data, &doc); err != nil {
+	if err := unmarshalXML(data, &doc); err != nil {
 		return nil, fmt.Errorf("parse svn info xml: %w", err)
 	}
 	if len(doc.Entries) == 0 {

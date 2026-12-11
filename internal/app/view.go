@@ -7,8 +7,14 @@ import (
 )
 
 // View renders the full lazygit layout, floating a transient toast and, while
-// active, the commit editor or a confirmation modal over it.
+// active, the commit editor or a confirmation modal over it. The frame is passed
+// through TerminalSafe on its way out, so no text the layout carries can act on
+// the terminal, whichever panel it reached the screen through.
 func (m *Model) View() string {
+	return layout.TerminalSafe(m.frame())
+}
+
+func (m *Model) frame() string {
 	if m.width == 0 || m.height == 0 {
 		return "loading…"
 	}
@@ -23,6 +29,8 @@ func (m *Model) View() string {
 	switch {
 	case m.updatingWC:
 		view = m.overlayCenter(view, m.progress.View())
+	case m.updating:
+		view = m.overlayCenter(view, m.updateMenu.View())
 	case m.unlocking:
 		view = m.overlayCenter(view, m.passEditor.View())
 	case m.editing:
@@ -48,8 +56,6 @@ func (m *Model) View() string {
 		view = m.overlayCenter(layout.Dim(view, m.theme.Muted), m.mergeView.View())
 	case m.confirming:
 		view = m.overlayCenter(view, m.modal.View())
-	case m.updating:
-		view = m.overlayCenter(view, m.updateMenu.View())
 	case m.helping:
 		view = m.overlayCenter(view, m.menu.View())
 	case m.editingRules:

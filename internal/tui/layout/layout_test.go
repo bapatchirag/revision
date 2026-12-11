@@ -114,3 +114,29 @@ func TestDimFlattensStylingAndKeepsWidth(t *testing.T) {
 		t.Errorf("Dim should render in the given color, got %q", got)
 	}
 }
+
+func TestDisplayTextKeepsStylingAndShowsControls(t *testing.T) {
+	red := "\x1b[31m"
+	got := layout.DisplayText(red + "a\fb\x1b[2J\x1b[>4;2m\tc\n" + "\x1b[0m")
+	want := red + "a\u240cb\u241b[2J\u241b[>4;2m\tc\n\x1b[0m"
+	if got != want {
+		t.Errorf("DisplayText = %q, want %q", got, want)
+	}
+}
+
+func TestTerminalSafeDropsEverythingButTextAndSGR(t *testing.T) {
+	clean := "\x1b[38;5;238mab\x1b[0m\ncd"
+	if got := layout.TerminalSafe(clean); got != clean {
+		t.Errorf("a clean frame changed: %q", got)
+	}
+	frame := "\x1b[31ma\fb\x1b[2J\x1b]0;title\x07\tc\u0085d\x1b[0m\ne\rf"
+	got := layout.TerminalSafe(frame)
+	if want := "\x1b[31mabcd\x1b[0m\nef"; got != want {
+		t.Errorf("TerminalSafe = %q, want %q", got, want)
+	}
+	for i, ln := range strings.Split(got, "\n") {
+		if w, was := ansi.StringWidth(ln), ansi.StringWidth(strings.Split(frame, "\n")[i]); w != was {
+			t.Errorf("line %d width %d, laid out at %d", i, w, was)
+		}
+	}
+}

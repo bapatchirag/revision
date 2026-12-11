@@ -50,13 +50,14 @@ type KeyMap struct {
 
 	OpenEditor key.Binding
 
-	Filter     key.Binding
-	Refresh    key.Binding
-	Settings   key.Binding
-	ChangeDir  key.Binding
-	SwitchRepo key.Binding
-	Help       key.Binding
-	Quit       key.Binding
+	Filter      key.Binding
+	Refresh     key.Binding
+	CheckUpdate key.Binding
+	Settings    key.Binding
+	ChangeDir   key.Binding
+	SwitchRepo  key.Binding
+	Help        key.Binding
+	Quit        key.Binding
 }
 
 // Default returns the standard, lazygit-flavored bindings.
@@ -98,6 +99,7 @@ func Default() KeyMap {
 		OpenEditor:        key.NewBinding(key.WithKeys("e"), key.WithHelp("e", "open in editor")),
 		Filter:            key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "filter")),
 		Refresh:           key.NewBinding(key.WithKeys("R"), key.WithHelp("R", "refresh")),
+		CheckUpdate:       key.NewBinding(key.WithKeys("V"), key.WithHelp("V", "check for updates")),
 		Settings:          key.NewBinding(key.WithKeys("S"), key.WithHelp("S", "settings")),
 		ChangeDir:         key.NewBinding(key.WithKeys("P"), key.WithHelp("P", "change source path")),
 		SwitchRepo:        key.NewBinding(key.WithKeys("W"), key.WithHelp("W", "switch repository")),
@@ -282,6 +284,10 @@ func HelpSections() []Section {
 			},
 		}},
 		{Title: "General", Bindings: []Binding{
+			{
+				Action: "Check for updates", Keys: []string{"V"}, Context: "Global",
+				Description: "Check for a newer revision release without using the startup cache. If one is available, choose whether to install it.",
+			},
 			{
 				Action: "Toggle help", Keys: []string{"?"}, Context: "Global",
 				Description: "Open or close this keybindings reference.",
